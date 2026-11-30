@@ -133,6 +133,35 @@ MAILERS = {
 
 # FLAW 2: A02:2021 - Cryptographic Failures
 # Fix: Remove this PASSWORD_HASHERS section
+# run python manage.py shell < seed.py to reset the database when testing new passwords with hashes, old passwords wont work
 PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.MD5PasswordHasher',
 ]
+
+# FLAW 5: A09:2021 - Security Logging and Monitoring Failures
+# Successful login/logout events are suppressed by default.
+# FIX: Enable the LOGGING configuration below.
+# also uncomment import flaws.signals in flaws/apps.py
+""" LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {
+            'format': '{asctime} {levelname}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+    },
+    'loggers': {
+        'flaws.signals': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+} """

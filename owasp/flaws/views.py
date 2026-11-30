@@ -1,7 +1,7 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db import IntegrityError, connection
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.shortcuts import redirect, render
 
 from .models import Account
@@ -20,8 +20,12 @@ def registerView(request):
 
     # FLAW 4: A07:2021 – Identification and Authentication Failures
     if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+
+        if not username or not password:
+            print('invalid input')
+            return redirect('register')
 
         # FLAW 4 FIX:
 
@@ -31,7 +35,7 @@ def registerView(request):
         #     # check if the password is too similar to the username.
         #     validate_password(password, user=User(username=username))
         # except ValidationError as e:
-        #     print(e)
+        #     print(e) # send a proper error trough the template in production
         #     return render(
         #         request,
         #         'flaws/register.html',
@@ -81,9 +85,14 @@ def addressBookView(request):
     # simplified implementation uses Accounts class
 
     account_id = request.GET.get('id')
+
+    if not account_id:
+        print('invalid id')
+        return redirect('/')
+
     address_book = []
 
-    # FLAW 3
+    # FLAW 3: A03:2021 - Injection
     with connection.cursor() as cursor:
         cursor.execute(f'SELECT username FROM auth_user WHERE id != "{account_id}"')
         address_book = cursor.fetchall()
@@ -103,27 +112,49 @@ def addressBookView(request):
 def transferView(request):
 
     if request.method == 'POST':
-        to = User.objects.get(username=request.POST.get('to'))
-        amount = int(request.POST.get('amount'))
+        try:
+            amount = int(request.POST.get('amount', ''))
+        except (TypeError, ValueError):
+            return redirect('/')
 
-        toAccount = Account.objects.get(user_id=to.id)
-        fromAccount = Account.objects.get(user_id=request.user.id)
+        if amount <= 0:
+            print('amount invalid')
+            return redirect('/')
 
-        if amount < 0:
+        try:
+            to = User.objects.get(username=request.POST.get('to'))
+
+            if to == request.user:
+                print('self transfer error')
+                return redirect('/')
+
+            toAccount = Account.objects.get(user_id=to.id)
+            fromAccount = Account.objects.get(user_id=request.user.id)
+        except (User.DoesNotExist, Account.DoesNotExist):
             return redirect('/')
 
         if not toAccount or not fromAccount:
+            print('account error')
             return redirect('/')
 
         if fromAccount.balance < amount:
+            print('insufficient amount on balance')
             return redirect('/')
 
         # should be transaction
-        fromAccount.balance -= amount
-        toAccount.balance += amount
+        try:
+            with transaction.atomic():
+                fromAccount.balance -= amount
+                toAccount.balance += amount
 
-        fromAccount.save()
-        toAccount.save()
+                fromAccount.save()
+                toAccount.save()
+        except DatabaseError:
+            # Django has already rolled back both database changes.
+            print('Transfer failed; no money was moved.')
+            return redirect('/')
+
+        return redirect('/')
 
     return redirect('/')
 

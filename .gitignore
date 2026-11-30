@@ -1,0 +1,16 @@
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# This application's local database
+/owasp/*.sqlite3
+/owasp/*.sqlite3-*
+
+# Local secrets
+.env
+.env.*
+!.env.example

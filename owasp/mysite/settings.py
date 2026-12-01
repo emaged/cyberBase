@@ -142,7 +142,7 @@ PASSWORD_HASHERS = [
 # Successful login/logout events are suppressed by default.
 # FIX: Enable the LOGGING configuration below.
 # also uncomment import flaws.signals in flaws/apps.py
-""" LOGGING = {
+"""LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
@@ -164,4 +164,4 @@ PASSWORD_HASHERS = [
             'propagate': False,
         },
     },
-} """
+}"""

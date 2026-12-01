@@ -9,7 +9,7 @@ from .models import Account
 # for Fix 1, dont forget to import this function
 # from django.shortcuts import get_object_or_404
 
-# for fix 2, include this function
+# for fix 4, include this function
 # from django.contrib.auth.password_validation import validate_password
 # from django.core.exceptions import ValidationError
 

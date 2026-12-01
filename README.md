@@ -1,6 +1,6 @@
 # cyberBase
 
-**LINK:** [project github page](https://github.com/emaged/cyberBase)
+**LINK:** [project GitHub page](https://github.com/emaged/cyberBase)
 
 A small Django banking application for the [Cyber Security Base project](https://cybersecuritybase.mooc.fi/module-3.1/). Users can register, view account balances, browse an address book, and transfer money.
 
@@ -16,13 +16,13 @@ The application intentionally includes five vulnerabilities from **OWASP Top 10:
 
 The existing development environment uses Python 3.15.2, Django 6.1.3, requests 2.34.2, and beautifulsoup4 4.15.0. The dependency commands below use those package versions.
 
-### Create a virtual environment
+### Create a Virtual Environment
 
 Open a terminal in the repository root, `cyberBase`, which contains this README and the `owasp` directory.
 
 **Linux / macOS**
 
-Install Python 3 using your operating system's package manager or [python.org](https://www.python.org/downloads/). On Linux, install the distribution's pip/venv packages if they are provided separately.
+Install Python3 using your operating system's package manager or [python.org](https://www.python.org/downloads/). On Linux, install the distribution's pip/venv packages if they are provided separately.
 
 ```bash
 python3 -m venv .venv
@@ -40,7 +40,7 @@ py -m venv .venv
 
 The remaining commands run in the activated environment on either platform. In a new terminal, activate the environment again before running them.
 
-### Install dependencies and initialize the application
+### Install Dependencies and Initialize the Application
 
 ```bash
 python -m pip install "Django==6.1.3"
@@ -56,7 +56,7 @@ Django runs the application. The requests and Beautiful Soup packages are used b
 
 Open [http://localhost:8000/](http://localhost:8000/). Use this hostname consistently: the HTTP demonstration scripts also target `localhost:8000`. Keep the server running while using those scripts.
 
-### Demo accounts and resetting data
+### Demo Accounts and Resetting Data
 
 [seed.py](owasp/seed.py) creates these deliberately weak demo credentials:
 
@@ -74,9 +74,9 @@ python manage.py shell < seed.py
 
 All commands below assume the working directory is `cyberBase/owasp`. Use a second terminal with the virtual environment activated for commands while the server is running.
 
-## Demonstrating and fixing the flaws
+## Demonstrating and Fixing the Flaws
 
-Screenshots are provied in the screenshots folder, with a corresponding folder for each flaw, e.g. `cyberBase/screenshots/flaw1`.
+Screenshots are provided in the screenshots folder `cyberBase/screenshots`.
 
 ### Flaw 1: A01:2021 — Broken Access Control
 
@@ -98,7 +98,7 @@ The application now searches for an account with the supplied ID that belongs to
 #### exploit
 
 As an example I've provided a possible exploit in [idor.py](https://github.com/emaged/cyberBase/blob/main/owasp/exploits/idor.py)
-The script will try to get access to another users account and check it's account balance. If succesfull it prints the value, but when the fix is implemented the attempt fails and the script shows a 404 error message.
+The script will try to get access to another users account and check its account balance. If successful it prints the value, but when the fix is implemented the attempt fails and the script shows a 404 error message.
 
 ### Flaw 2: A02:2021 — Cryptographic Failures
 
@@ -110,7 +110,9 @@ Passwords are stored using Django's salted MD5 hasher. Although they are not sto
 
 #### how to fix it
 
-Remove or comment out the custom `PASSWORD_HASHERS` assignment so Django uses its default hashers. This changes the hashing algorithm from md5 to sha256
+Remove or comment out the custom `PASSWORD_HASHERS` assignment so Django uses its default hashers.
+This changes password storage from salted MD5 to PBKDF2-SHA256, which deliberately makes password guessing more computationally expensive.
+
 Changing the hasher doesn't update the existing database, so to change the test database one has to rerun the seed command to recreate the demo users with the default password hasher.
 
 As a note, superuser accounts won't be rehashed by the seed script.
@@ -135,6 +137,8 @@ before and after applying the fix. A screenshot of this test is also provided in
 Classic example of SQL injection. Because user input is used directly in the string executed by `cursor.execute()` it is vulnerable to injection attacks.
 
 #### how to fix it
+
+Comment out the entire with `connection.cursor()` block, including `cursor.execute()` and `cursor.fetchall()`, then uncomment the ORM query.
 
 Fixing can be done in many different ways. In this instance, the Django ORM is used with the logged in user's `request.user`, which prevents injection:
 
@@ -188,8 +192,8 @@ By default logging is not enabled for logging in and out. This exposes certain v
 
 #### how to fix it
 
-Use django's signals to set up logging for authentication.
-the `signals.py` file sets which signals are handled, and how the are handled.
-The main fix here is to enable the signals by uncommenting [disabled receiver registration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/apps.py#L8) (and commenting/deleting the pass statement), and uncommenting the [disabled logging configuration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/mysite/settings.py#L141) to enable proper formatting and showing INFO level logs.
+Use Django's signals to set up logging for authentication.
+The `signals.py` file sets which signals are handled, and how the are handled.
+The main fix here is to enable the signals by uncommenting [disabled receiver registration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/apps.py#L8), and uncommenting the [disabled logging configuration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/mysite/settings.py#L141) to enable proper formatting and showing INFO level logs.
 
 After the fix, the terminal will show timestamped WARNING records for failed logins and INFO records for successful logins and logouts.

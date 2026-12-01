@@ -1,6 +1,6 @@
 # cyberBase
 
-LINK: https://github.com/emaged/cyberBase
+**LINK:** [project github page](https://github.com/emaged/cyberBase)
 
 A small Django banking application for the [Cyber Security Base project](https://cybersecuritybase.mooc.fi/module-3.1/). Users can register, view account balances, browse an address book, and transfer money.
 
@@ -150,6 +150,12 @@ An example exploit is provided in [injection.py](https://github.com/emaged/cyber
 
 **description of flaw 4**
 Registering a user is implemented without checking for password strength. This allows for a variety of unsafe password that are easy to guess.
+
+for example:
+
+- Before: register an unused username with 12345; registration succeeds.
+- After: use another unused username with the same password; registration is rejected and an error appears in the terminal
+
 **how to fix it**
 The fix is to implement Django's password validation.
 Uncomment the try except block at: [fix 4](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L30)

@@ -76,7 +76,7 @@ All commands below assume the working directory is `cyberBase/owasp`. Use a seco
 
 ## Demonstrating and Fixing the Flaws
 
-Screenshots are provided in the screenshots folder `cyberBase/screenshots`.
+Screenshots are provided in the screenshots folder `cyberBase/screenshots` for each flaw's before and after behaviour.
 
 ### Flaw 1: A01:2021 — Broken Access Control
 
@@ -158,6 +158,13 @@ cursor.execute(
 #### exploit
 
 An example exploit is provided in [injection.py](https://github.com/emaged/cyberBase/blob/main/owasp/exploits/injection.py)
+In the before-and-after screenshots for this flaw, the address book URL’s id parameter is set to the following SQL injection payload:
+
+```sql
+2" UNION SELECT password FROM auth_user WHERE id != "0
+```
+
+Before the fix, the injected UNION query causes stored password hashes to appear alongside usernames. After the fix, the ORM query uses the logged-in user’s ID instead of the supplied parameter, so the payload no longer affects the query and no password hashes are displayed.
 
 ### Flaw 4: A07:2021 — Identification and Authentication Failures
 

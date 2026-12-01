@@ -76,14 +76,18 @@ All commands below assume the working directory is `cyberBase/owasp`. Use a seco
 
 ## Demonstrating and fixing the flaws
 
+Screenshots are provied in the screenshots folder, with a corresponding folder for each flaw, e.g. `cyberBase/screenshots/flaw1`.
+
 ### Flaw 1: A01:2021 — Broken Access Control
 
 **Link:** [balanceView flaw](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L67).
 
-**description of flaw 1**
+#### description of flaw 1
+
 The balance view checks that a user is logged in, but retrieves an account using only the supplied `id`. It does not check ownership. A logged-in user can therefore view another user's balance by changing the URL.
 
-**how to fix it**
+#### how to fix it
+
 Comment out line 68 and Uncomment the following code:
 
 **Link:** [fix link 1](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L70)
@@ -91,7 +95,8 @@ Comment out line 68 and Uncomment the following code:
 
 The application now searches for an account with the supplied ID that belongs to the logged-in user. If none exists, it returns 404.
 
-**exploit**
+#### exploit
+
 As an example I've provided a possible exploit in [idor.py](https://github.com/emaged/cyberBase/blob/main/owasp/exploits/idor.py)
 The script will try to get access to another users account and check it's account balance. If succesfull it prints the value, but when the fix is implemented the attempt fails and the script shows a 404 error message.
 
@@ -99,18 +104,19 @@ The script will try to get access to another users account and check it's accoun
 
 **Link:** [PASSWORD_HASHERS](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/mysite/settings.py#L134)
 
-**description of flaw 2**
+#### description of flaw 2
 
 Passwords are stored using Django's salted MD5 hasher. Although they are not stored as plaintext, MD5 is too fast for password storage, making offline guessing inexpensive if hashes are obtained.
 
-**how to fix it**
+#### how to fix it
 
 Remove or comment out the custom `PASSWORD_HASHERS` assignment so Django uses its default hashers. This changes the hashing algorithm from md5 to sha256
 Changing the hasher doesn't update the existing database, so to change the test database one has to rerun the seed command to recreate the demo users with the default password hasher.
 
 As a note, superuser accounts won't be rehashed by the seed script.
 
-**exploit**
+#### exploit
+
 [password-hash demonstration](https://github.com/emaged/cyberBase/blob/main/owasp/exploits/passwordHash.py)
 To show the difference in time for checking a password against a hash value, run this script with:
 
@@ -123,9 +129,13 @@ before and after applying the fix. A screenshot of this test is also provided in
 ### Flaw 3: A03:2021 — Injection
 
 **Link:** [addressBookView and its commented fix](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L95)
-**description of flaw 3**
+
+#### description of flaw 3
+
 Classic example of SQL injection. Because user input is used directly in the string executed by `cursor.execute()` it is vulnerable to injection attacks.
-**how to fix it**
+
+#### how to fix it
+
 Fixing can be done in many different ways. In this instance, the Django ORM is used with the logged in user's `request.user`, which prevents injection:
 
 ```python
@@ -141,22 +151,25 @@ cursor.execute(
 )
 ```
 
-**exploit**
+#### exploit
+
 An example exploit is provided in [injection.py](https://github.com/emaged/cyberBase/blob/main/owasp/exploits/injection.py)
 
 ### Flaw 4: A07:2021 — Identification and Authentication Failures
 
 **Link:** [registerView and its commented validation](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L21).
 
-**description of flaw 4**
+#### description of flaw 4
+
 Registering a user is implemented without checking for password strength. This allows for a variety of unsafe password that are easy to guess.
 
 for example:
 
-- Before: register an unused username with 12345; registration succeeds.
-- After: use another unused username with the same password; registration is rejected and an error appears in the terminal
+- Before fix: register an unused username with 12345; registration succeeds.
+- After fix: use another unused username with the same password; registration is rejected and an error appears in the terminal
 
-**how to fix it**
+#### how to fix it
+
 The fix is to implement Django's password validation.
 Uncomment the try except block at: [fix 4](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L30)
 also uncomment the necessary imports at [imports](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/views.py#L12)
@@ -169,11 +182,14 @@ An error is sent out to the console when validation fails.
 
 **Link:** [disabled receiver registration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/apps.py#L8), [authentication receivers](https://github.com/emaged/cyberBase/blob/main/owasp/flaws/signals.py), and [disabled logging configuration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/mysite/settings.py#L141).
 
-**description of flaw 5**
+#### description of flaw 5
+
 By default logging is not enabled for logging in and out. This exposes certain vulnerabilities, as for example brute force attacks can go unnoticed. Request log may appear, but authentication logs have to be implemented manually.
-**how to fix it**
+
+#### how to fix it
+
 Use django's signals to set up logging for authentication.
 the `signals.py` file sets which signals are handled, and how the are handled.
-The main fix here is to enable the signals by uncommenting [disabled receiver registration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/apps.py#L8), and uncommenting the [disabled logging configuration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/mysite/settings.py#L141) to enable proper formatting and showing INFO level logs.
+The main fix here is to enable the signals by uncommenting [disabled receiver registration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/flaws/apps.py#L8) (and commenting/deleting the pass statement), and uncommenting the [disabled logging configuration](https://github.com/emaged/cyberBase/blob/fa5d454bba496be7f06b3b19bf39e6e66f0dea59/owasp/mysite/settings.py#L141) to enable proper formatting and showing INFO level logs.
 
 After the fix, the terminal will show timestamped WARNING records for failed logins and INFO records for successful logins and logouts.
